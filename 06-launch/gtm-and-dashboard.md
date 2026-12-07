@@ -1,18 +1,32 @@
-# GTM Strategy & Success Dashboard
+# GTM Strategy & Success Dashboard (Module 6)
 
-> **Module 6 · ★ Deliverable 6.** Repo file `06-launch/gtm-and-dashboard.md` — part of your submission.
-> Do the lab in the **Module 6 · Exercise Guide** (linked from the Module 6 deck), then click **⬇ Download .md** — it saves as this exact file. Commit it here.
-> It becomes the **GTM Strategy & Success Dashboard** slide of your Module 6 final deck.
+## Get your prior work ready
+- **The feature you're launching from your M4 PRD, one feature, not a list:** Velocity Mobile Coordinator Dashboard v1, "Reroute and Confirm" (B4a with the core of B6). Coordinators reroute a driver from their phone in under 30 seconds and see the driver receive and acknowledge the change within a minute.
+- **What your M5 experiment told you shipped / iterating, the evidence behind the launch:** The experiment hasn't run yet. The full launch depends on the M5 ship criteria: workaround time falls at least 4 minutes against control at p < 0.05, at least 90% of route changes reach the driver in under 1 minute, at least 60% of variant coordinators use the mobile view every shift, and CSAT stays within 0.2 of control. If the pilot only partly meets these, we iterate instead of launching.
+- **Your persona pull your M2 persona, this anchors your audience:** A fleet dispatcher (coordinator) at a mid-size 3PL who reassigns routes and tracks driver progress live during a shift.
 
-## Go-to-market summary
+## Set your goal, then your audience
+- **Primary GTM goal awareness · engagement · conversion, pick one:** Engagement.
+- **Why this goal? what makes this the right goal for this feature right now:** The coordinators are already customers, and they open the board every day (91% adoption). The problem is that they run the real shift in WhatsApp. Success means changing their daily habit, not winning new customers. With coordinator NPS at −12 and 4 of 5 churned accounts citing complexity, getting coordinators back into the platform is what protects renewals.
+- **Target audience the specific segment your goal implies, be precise:** Coordinators at existing mid-size 3PL accounts who reroute drivers during live shifts. Start with the 3 pilot accounts, then the largest enterprise account that is trialing a competitor. Their drivers are a secondary audience, because the feature only works if drivers tap "Got it."
 
-_A concise overview of your launch plan: channels, launch size, and overall strategy._
+## Size your launch
+- **Launch tier S (minimal) · M (targeted) · L (multi-channel) · XL (full GTM):** M (targeted).
+- **Justification reach + revenue impact + what silence would risk:** **Reach:** existing coordinators and their drivers only, with no new-customer marketing. **Revenue impact:** retention, starting with the at-risk enterprise renewal. **Risk of silence:** coordinators won't find a new mobile tool on their own, and drivers who ignore pushes make "Acknowledged" meaningless. Both groups keep using WhatsApp, and the feature looks like a failure even if it works.
+- **Is this a launch or a release? does it need go-to-market, or can it just ship?:** A launch. It's a new mobile surface and it changes driver behavior, so it needs enablement for coordinators and drivers, not just a release note.
 
-_____
+## Choose your top three channels and plan assets
+- **Channel 1 owned / earned / paid, and why it reaches your audience:** Owned: in-product. A banner on the desktop Live Dispatch Board with a QR code to open the mobile view, plus a first-run tip in the driver app explaining "Got it." It reaches coordinators and drivers in the tools they already use every shift.
+- **Channel 2 owned / earned / paid, and why:** Owned: CS-led onboarding. A 20-minute session with each account's ops manager and coordinators, run by the CS lead. Ops managers decide whether WhatsApp stays "the real system," so they need to back the switch.
+- **Channel 3 owned / earned / paid, and why:** Earned: a pilot customer story. A short case study from a pilot account ("we retired our WhatsApp group"), shared with other accounts' ops managers and in the at-risk enterprise renewal. Proof from a peer is worth more than our own claims.
+- **Enablement & assets what Sales / CS / Support need, plus the assets to build (one-pager, demo, etc.):** **CS:** a one-pager and a talk track for the renewal conversation. **Demo:** a 2-minute video recorded from `04-roadmap/prototype.html`. **Drivers:** a quick-start card ("Tap Got it on every route change"). **Support:** an FAQ covering offline drivers, the no-ack warning and stale flags. **Ops managers:** a template for retiring the WhatsApp group.
 
-## Success dashboard
+## Make it executable
+- **Ownership named owner per key activity, individual, not department:** Launch plan and metrics: me (PM). Pilot recruitment, onboarding sessions and case study: [Name], CS lead. In-app banner, driver tip and quick-start card: [Name], designer. Feature-flag rollout and push-delivery monitoring: [Name], engineering lead. Support FAQ: [Name], support lead.
+- **Budget & resource gaps what costs extra, and any asset you can't currently build:** Producing the demo video. CS time to onboard every account after the pilot, since one CS lead doesn't scale past the 3 pilot accounts. Ongoing cost of the push notification service. The case study can't be written until the pilot has results. Open question: is v1 a native app or mobile web? Native would add app-store review time.
+- **Timeline Phase 1 beta → Phase 2 launch moment → Phase 3 post-launch:** **Phase 1, beta (weeks 1–5):** 3 pilot accounts, a 50/50 coordinator test, the CS lead onboarding coordinators, and weekly CSAT pulses. **Phase 2, launch moment (about weeks 7–8, if the ship criteria are met):** turn the feature on for all mid-size 3PL accounts, with the in-app banner, CS sessions and the case study; the at-risk enterprise account gets a dedicated session first. **Phase 3, post-launch:** an early read at 12 weeks (workaround time 27 min or less) and a go/no-go at 6 months (22 min or less, NPS trending toward 0).
 
-| KPI | Baseline | Target | Measurement window |
-|---|---|---|---|
-| _____ | _____ | _____ | _____ |
-| _____ | _____ | _____ | _____ |
+## Define how you'll know it worked
+- **Success metrics 2 to 3 metrics that match your GTM goal:** (1) **Mobile use:** at least 60% of coordinators use the mobile view once per shift. (2) **In-app acknowledgment:** the share of route changes drivers acknowledge in-app rises week over week, from a baseline set at launch. (3) **Workaround time:** falls from 31 to 27 minutes or less by the 12-week read, while Core Dispatch CSAT stays at 4.1 or higher.
+- **Bad signal to watch for e.g. high reach, zero signups = message-market mismatch:** **Coordinators adopt it, but workaround time stays flat:** if mobile use is high and coordinators still repost in WhatsApp, they don't trust the status, which points to the board lag (BUG-2072). **Drivers ignore it:** if pushes arrive in under a minute but few drivers acknowledge them, the gap is driver adoption, not the coordinator product.
+- **Most likely post-launch decision double-down · iterate · pivot · deprioritize, and what would trigger it:** Iterate. The trigger is pushes arriving fast but workaround time falling by less than 4 minutes, which would mean the remaining cost sits in board lag or compliance (14.6 vs 3.0 min); then prioritize the BUG-2072 sync fix or the full B1 rollout. If workaround time falls by 4 minutes or more and mobile use is at least 60%, double down by moving full B4 and the rest of B6 forward.
