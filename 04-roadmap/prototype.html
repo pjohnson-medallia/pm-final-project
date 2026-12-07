@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Velocity Mobile Coordinator Dashboard · Prototype</title>
+<style>
+  :root, [data-theme="light"] {
+    --bg: #eef0f4; --surface: #ffffff; --surface-2: #f6f7f9; --border: #d3d8e0;
+    --text: #1a1d23; --muted: #4a5160; --accent: #1f4fbf; --on-accent: #ffffff;
+    --late-bg: #fde2e2; --late-fg: #8a1414;
+    --enroute-bg: #dce8ff; --enroute-fg: #133a8f;
+    --done-bg: #dcf2df; --done-fg: #1d5a2a;
+    --stale-bg: #ffe7cc; --stale-fg: #6b3500;
+    --ack-bg: #efe2ff; --ack-fg: #4f1d80;
+    --warn-bg: #fff4d6; --warn-border: #b07a00; --warn-fg: #4d3500;
+    --ok-bg: #e3f5e6; --ok-border: #2e7d3c; --ok-fg: #1d4d26;
+    --err-bg: #fde8e8; --err-border: #b42318; --err-fg: #7a1010;
+    --disabled: #5c6370;
+  }
+  [data-theme="dark"] {
+    --bg: #0f1115; --surface: #1b1e25; --surface-2: #232730; --border: #3a404c;
+    --text: #eceff4; --muted: #b6bcc8; --accent: #8fb3ff; --on-accent: #0f1115;
+    --late-bg: #5a1d1d; --late-fg: #ffe1e1;
+    --enroute-bg: #24396b; --enroute-fg: #dfe9ff;
+    --done-bg: #1f4a2a; --done-fg: #dcf5e1;
+    --stale-bg: #5a3510; --stale-fg: #ffe6cc;
+    --ack-bg: #45255f; --ack-fg: #f1e2ff;
+    --warn-bg: #3d3010; --warn-border: #e0b040; --warn-fg: #fff0c7;
+    --ok-bg: #173a20; --ok-border: #5cc074; --ok-fg: #dcf5e1;
+    --err-bg: #4a1818; --err-border: #ff8a80; --err-fg: #ffe1e1;
+    --disabled: #a3aab6;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .phone { max-width: 420px; min-height: 100vh; margin: 0 auto; background: var(--surface); border-left: 1px solid var(--border); border-right: 1px solid var(--border); display: flex; flex-direction: column; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px 10px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--surface); z-index: 2; }
+  .topbar h1 { font-size: 1.1rem; margin: 0; }
+  .topbar .sub { color: var(--muted); font-size: .8rem; margin: 0; }
+  .content { padding: 14px 16px 24px; flex: 1; }
+  button { font: inherit; cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .icon-btn { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 999px; padding: 6px 12px; font-size: .85rem; }
+  .back { background: none; border: none; color: var(--accent); padding: 4px 0; font-weight: 600; }
+  .summary { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .chip { display: inline-block; font-size: .75rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .chip.late { background: var(--late-bg); color: var(--late-fg); }
+  .chip.enroute { background: var(--enroute-bg); color: var(--enroute-fg); }
+  .chip.done { background: var(--done-bg); color: var(--done-fg); }
+  .chip.stale { background: var(--stale-bg); color: var(--stale-fg); }
+  .chip.ack { background: var(--ack-bg); color: var(--ack-fg); }
+  .chip.big { font-size: .85rem; padding: 4px 10px; }
+  .group { margin-bottom: 14px; }
+  .group h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 0 0 6px; display: flex; justify-content: space-between; }
+  .stop { display: block; width: 100%; text-align: left; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 6px; }
+  .stop:hover { border-color: var(--accent); }
+  .stop.is-late { border-left: 4px solid var(--late-fg); }
+  .stop-row { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .stop-name { font-weight: 600; }
+  .meta { color: var(--muted); font-size: .82rem; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .banner { border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; border: 1px solid; font-size: .9rem; }
+  .banner.ok { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-fg); }
+  .banner.warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-fg); }
+  .banner.err { background: var(--err-bg); border-color: var(--err-border); color: var(--err-fg); }
+  .card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; }
+  .card h2 { margin: 0 0 4px; font-size: 1.05rem; }
+  .label { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 14px 0 6px; }
+  .driver { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 10px; text-align: left; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 6px; }
+  .driver[aria-pressed="true"] { border: 2px solid var(--accent); padding: 9px 11px; }
+  .driver:disabled { cursor: not-allowed; background: var(--surface-2); }
+  .driver:disabled .d-name, .driver:disabled .meta { color: var(--disabled); }
+  .d-name { font-weight: 600; }
+  .radio { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--muted); flex: none; }
+  .driver[aria-pressed="true"] .radio { border: 6px solid var(--accent); }
+  .timer { display: flex; justify-content: space-between; align-items: center; font-size: .85rem; color: var(--muted); margin: 12px 0; }
+  .timer strong { color: var(--text); font-variant-numeric: tabular-nums; }
+  .primary { width: 100%; background: var(--accent); color: var(--on-accent); border: none; border-radius: 10px; padding: 14px; font-weight: 700; font-size: 1rem; }
+  .primary:disabled { background: var(--surface-2); color: var(--disabled); border: 1px solid var(--border); cursor: not-allowed; }
+  .secondary { width: 100%; background: var(--surface); color: var(--accent); border: 1px solid var(--accent); border-radius: 10px; padding: 12px; font-weight: 700; margin-top: 8px; }
+  .row-btns { display: flex; gap: 8px; }
+  .row-btns > * { flex: 1; margin-top: 0; }
+  .steps { list-style: none; margin: 8px 0 0; padding: 0; }
+  .step { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px dashed var(--border); }
+  .step:last-child { border-bottom: none; }
+  .dot { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: .8rem; font-weight: 700; border: 2px solid var(--border); color: var(--muted); background: var(--surface); }
+  .step.done .dot { background: var(--done-bg); color: var(--done-fg); border-color: var(--ok-border); }
+  .step.active .dot { border-color: var(--accent); color: var(--accent); }
+  .step.fail .dot { background: var(--err-bg); color: var(--err-fg); border-color: var(--err-border); }
+  .step .t { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .85rem; }
+  .step .s-name { font-weight: 600; }
+  .log { font-size: .82rem; color: var(--muted); margin: 6px 0 0; padding-left: 18px; }
+  .demo { margin: 0 16px 16px; padding: 10px 12px; border: 1px dashed var(--border); border-radius: 10px; font-size: .82rem; color: var(--muted); }
+  .demo summary { cursor: pointer; font-weight: 700; color: var(--text); }
+  .demo label { display: flex; gap: 8px; align-items: center; margin-top: 8px; color: var(--text); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div id="app" aria-live="polite"></div>
+  <details class="demo">
+    <summary>Demo guide</summary>
+    <p>Tap the <b>Late</b> stop (Harbor Foods) and send it to:</p>
+    <ul>
+      <li><b>Diego</b>: happy path, acknowledged in under a minute.</li>
+      <li><b>Elena</b>: delivered but not acknowledged, so the 2-min warning fires. Try Resend.</li>
+      <li><b>Sam</b>: driver app offline, so the push is never delivered.</li>
+      <li><b>Priti</b>: off shift, can't be picked.</li>
+    </ul>
+    <label><input type="checkbox" id="speed" checked> Demo time ×10 (the 2-min warning appears after 12 s)</label>
+    <p>All data is simulated in memory. Reload to reset.</p>
+  </details>
+</div>
+
+<script>
+/* ---------- state (single in-memory object, useState-style) ---------- */
+const DRIVERS = [
+  { id: "marcus", name: "Marcus", onShift: true,  lastSeen: 1, behavior: "ack" },
+  { id: "diego",  name: "Diego",  onShift: true,  lastSeen: 1, behavior: "ack" },
+  { id: "elena",  name: "Elena",  onShift: true,  lastSeen: 2, behavior: "noack" },
+  { id: "sam",    name: "Sam",    onShift: true,  lastSeen: 9, behavior: "offline" },
+  { id: "priti",  name: "Priti",  onShift: false, lastSeen: 95, behavior: "ack" }
+];
+const STOPS = [
+  { id: "s1", name: "Harbor Foods · Dock 3",   addr: "410 Harbor Way",   window: "14:00–14:30", driver: "marcus", status: "late",    updated: 2 },
+  { id: "s2", name: "Ridgeview Clinic",        addr: "88 Ridge Rd",      window: "14:45–15:15", driver: "marcus", status: "enroute", updated: 2 },
+  { id: "s3", name: "Pine St Pharmacy",        addr: "12 Pine St",       window: "15:00–15:30", driver: "marcus", status: "enroute", updated: 23 },
+  { id: "s4", name: "Northgate Hardware",      addr: "2200 Northgate Blvd", window: "14:15–14:45", driver: "diego", status: "done", updated: 4 },
+  { id: "s5", name: "Lakeside Café",           addr: "5 Lakeshore Dr",   window: "15:00–15:30", driver: "diego",  status: "enroute", updated: 1 },
+  { id: "s6", name: "Elm Court Apartments",    addr: "71 Elm Ct",        window: "14:30–15:00", driver: "elena",  status: "enroute", updated: 3 },
+  { id: "s7", name: "Westfield Depot",         addr: "900 Westfield Ave", window: "15:30–16:00", driver: "elena", status: "enroute", updated: 3 },
+  { id: "s8", name: "Oak Valley School",       addr: "40 Oak Valley Rd", window: "15:15–15:45", driver: "sam",    status: "enroute", updated: 9 }
+];
+
+let state = {
+  screen: "stops",
+  stops: STOPS.map(s => ({ ...s })),
+  stopId: null,
+  pickId: null,
+  openedAt: 0,
+  changes: [],       // { id, stopId, from, to, startReal, sentSim, deliveredSim, ackSim, failed, warned, resends: [], calls: [], tookSec }
+  activeChange: null,
+  banner: null,
+  speed: 10
+};
+function setState(patch) { state = { ...state, ...patch }; render(); }
+
+/* ---------- helpers ---------- */
+const STALE_MIN = 5, NOACK_SEC = 120, OFFLINE_SEC = 60;
+const TIMING = { ack: { deliver: 15, ack: 40 }, noack: { deliver: 20, ack: null }, offline: { deliver: null, ack: null } };
+const driver = id => DRIVERS.find(d => d.id === id);
+const stop = id => state.stops.find(s => s.id === id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const simNow = c => (Date.now() - c.startReal) / 1000 * state.speed;
+const fmt = sec => { sec = Math.max(0, Math.round(sec)); return `+${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`; };
+const pendingFor = stopId => state.changes.find(c => c.stopId === stopId && c.ackSim == null && !c.superseded);
+const STATUS = { late: ["late", "Late"], enroute: ["enroute", "En route"], done: ["done", "Delivered"] };
+
+/* ---------- simulation tick: only driver-app events change status ---------- */
+function tick() {
+  let changed = false;
+  for (const c of state.changes) {
+    if (c.superseded || c.ackSim != null) continue;
+    const t = simNow(c) - c.offset;
+    const tm = TIMING[driver(c.to).behavior];
+    if (c.deliveredSim == null && tm.deliver != null && t >= tm.deliver) { c.deliveredSim = simNow(c); changed = true; }
+    if (c.deliveredSim == null && tm.deliver == null && !c.failed && t >= OFFLINE_SEC) { c.failed = true; changed = true; }
+    if (c.deliveredSim != null && c.ackSim == null && c.ackDue != null && simNow(c) >= c.ackDue) {
+      c.ackSim = simNow(c); changed = true;
+      if (state.screen !== "tracker" || state.activeChange !== c.id)
+        state.banner = { kind: "ok", text: `${driver(c.to).name} acknowledged ${stop(c.stopId).name} at ${fmt(c.ackSim)}.` };
+    }
+    if (c.deliveredSim != null && c.ackSim == null && !c.warned && simNow(c) - Math.max(c.deliveredSim, c.lastSend) >= NOACK_SEC) { c.warned = true; changed = true; }
+  }
+  if (changed) render();
+  const tEl = document.querySelector("[data-live=timer]");
+  if (tEl) tEl.textContent = `${Math.floor((Date.now() - state.openedAt) / 1000)} s`;
+  document.querySelectorAll("[data-live=elapsed]").forEach(el => {
+    const c = state.changes.find(x => x.id === el.dataset.id); if (c) el.textContent = fmt(simNow(c));
+  });
+}
+setInterval(tick, 250);
+
+/* ---------- actions ---------- */
+function openStop(id) { setState({ screen: "reassign", stopId: id, pickId: null, openedAt: Date.now(), banner: null }); }
+function pick(id) { setState({ pickId: id }); }
+function send() {
+  const s = stop(state.stopId), to = driver(state.pickId);
+  const prev = pendingFor(s.id); if (prev) prev.superseded = true;
+  const tm = TIMING[to.behavior];
+  const c = { id: "c" + (state.changes.length + 1), stopId: s.id, from: s.driver, to: to.id, startReal: Date.now(), offset: 0, lastSend: 0,
+    deliveredSim: null, ackSim: null, ackDue: tm.ack, failed: false, warned: false, resends: [], calls: [],
+    tookSec: Math.round((Date.now() - state.openedAt) / 1000) };
+  s.driver = to.id; s.updated = 0;
+  setState({ changes: [...state.changes, c], activeChange: c.id, screen: "tracker" });
+}
+function resend() {
+  const c = state.changes.find(x => x.id === state.activeChange), now = simNow(c);
+  c.resends.push(now); c.warned = false; c.lastSend = now;
+  const b = driver(c.to).behavior;
+  if (b === "noack") { c.ackDue = now + 30; }          // driver responds after the resend
+  if (b === "offline") { c.failed = false; c.offset = now; } // still offline; the 60 s check restarts
+  render();
+}
+function call() {
+  const c = state.changes.find(x => x.id === state.activeChange);
+  c.calls.push(simNow(c)); render();
+}
+function backToStops() { setState({ screen: "stops", stopId: null, pickId: null }); }
+
+/* ---------- screens ---------- */
+function topbar(title, sub, back) {
+  const theme = document.documentElement.dataset.theme;
+  return `<div class="topbar">
+    <div>${back ? `<button class="back" data-act="back" data-key="back">‹ Live Stops</button>` : ""}
+      <h1>${esc(title)}</h1><p class="sub">${esc(sub)}</p></div>
+    <button class="icon-btn" data-act="theme" data-key="theme" aria-label="Switch to ${theme === "dark" ? "light" : "dark"} theme">${theme === "dark" ? "☀️ Light" : "🌙 Dark"}</button>
+  </div>`;
+}
+
+function screenStops() {
+  const late = state.stops.filter(s => s.status === "late").length;
+  const stale = state.stops.filter(s => s.updated > STALE_MIN && s.status !== "done").length;
+  const awaiting = state.stops.filter(s => pendingFor(s.id)).length;
+  const order = { late: 0, enroute: 1, done: 2 };
+  const groups = DRIVERS.filter(d => state.stops.some(s => s.driver === d.id)).map(d => {
+    const list = state.stops.filter(s => s.driver === d.id).sort((a, b) => order[a.status] - order[b.status]);
+    return `<section class="group" aria-label="${esc(d.name)}'s stops">
+      <h2><span>${esc(d.name)}</span><span>${list.filter(s => s.status !== "done").length} remaining</span></h2>
+      ${list.map(stopRow).join("")}
+    </section>`;
+  }).join("");
+  const b = state.banner ? `<div class="banner ${state.banner.kind}" role="status">${esc(state.banner.text)}</div>` : "";
+  return topbar("Live Stops", "Day shift · 14:32 · 8 stops") + `<div class="content">
+    ${b}
+    <div class="summary">
+      <span class="chip late big">${late} Late</span>
+      <span class="chip stale big">${stale} Stale</span>
+      <span class="chip ack big">${awaiting} Awaiting ack</span>
+    </div>
+    ${groups}
+  </div>`;
+}
+function stopRow(s) {
+  const [cls, label] = STATUS[s.status];
+  const isStale = s.updated > STALE_MIN && s.status !== "done";
+  const p = pendingFor(s.id);
+  return `<button class="stop ${s.status === "late" ? "is-late" : ""}" data-act="open" data-id="${s.id}" data-key="stop-${s.id}"
+      aria-label="${esc(s.name)}, ${label}${isStale ? ", stale" : ""}. Tap to reassign.">
+    <div class="stop-row"><span class="stop-name">${esc(s.name)}</span><span class="meta">${esc(s.window)}</span></div>
+    <div class="meta">${s.updated === 0 ? "updated just now" : `updated ${s.updated} min ago`}</div>
+    <div class="chips"><span class="chip ${cls}">${label}</span>
+      ${isStale ? `<span class="chip stale">⚠ Stale</span>` : ""}
+      ${p ? `<span class="chip ack">Awaiting ack · ${esc(driver(p.to).name)}</span>` : ""}</div>
+  </button>`;
+}
+
+function screenReassign() {
+  const s = stop(state.stopId), cur = driver(s.driver), p = pendingFor(s.id);
+  const [cls, label] = STATUS[s.status];
+  const remaining = id => state.stops.filter(x => x.driver === id && x.status !== "done").length;
+  const drivers = DRIVERS.filter(d => d.id !== s.driver)
+    .sort((a, b) => (b.onShift - a.onShift) || (remaining(a.id) - remaining(b.id)));
+  const picked = state.pickId ? driver(state.pickId) : null;
+  return topbar("Reassign Stop", `Currently with ${cur.name}`, true) + `<div class="content">
+    ${p ? `<div class="banner warn" role="alert">Change pending with ${esc(driver(p.to).name)} (not acknowledged). Sending a new change will replace it.</div>` : ""}
+    <div class="card">
+      <h2>${esc(s.name)}</h2>
+      <div class="meta">${esc(s.addr)} · window ${esc(s.window)}</div>
+      <div class="chips"><span class="chip ${cls}">${label}</span><span class="chip enroute">With ${esc(cur.name)}</span>
+        ${s.updated > STALE_MIN ? `<span class="chip stale">⚠ Stale · ${s.updated} min</span>` : ""}</div>
+    </div>
+    <div class="label" id="pickLabel">Send to</div>
+    <div role="group" aria-labelledby="pickLabel">
+    ${drivers.map(d => `<button class="driver" data-act="pick" data-id="${d.id}" data-key="drv-${d.id}" aria-pressed="${state.pickId === d.id}" ${d.onShift ? "" : "disabled"}>
+        <span><span class="d-name">${esc(d.name)}</span><br>
+          <span class="meta">${d.onShift ? `${remaining(d.id)} stops remaining · last seen ${d.lastSeen} min ago` : "Off shift · can't receive changes"}</span></span>
+        <span class="radio" aria-hidden="true"></span>
+      </button>`).join("")}
+    </div>
+    <div class="timer"><span>Time on this screen (target under 30 s)</span><strong data-live="timer">0 s</strong></div>
+    <button class="primary" data-act="send" data-key="send" ${picked ? "" : "disabled"}>
+      ${picked ? `${p ? "Replace and send" : "Send"} to ${esc(picked.name)}` : "Pick a driver"}</button>
+    <button class="secondary" data-act="back" data-key="cancel">Cancel</button>
+  </div>`;
+}
+
+function screenTracker() {
+  const c = state.changes.find(x => x.id === state.activeChange);
+  const s = stop(c.stopId), to = driver(c.to), from = driver(c.from);
+  const delivered = c.deliveredSim != null, acked = c.ackSim != null;
+  const step = (n, name, done, active, fail, t, note) => `<li class="step ${done ? "done" : fail ? "fail" : active ? "active" : ""}">
+      <span class="dot" aria-hidden="true">${done ? "✓" : fail ? "!" : n}</span>
+      <span><span class="s-name">${name}</span>${note ? `<br><span class="meta">${note}</span>` : ""}</span>
+      <span class="t">${t}</span></li>`;
+  let banner = "";
+  if (acked) banner = `<div class="banner ok" role="status"><b>${esc(to.name)} acknowledged.</b> No WhatsApp repost needed.</div>`;
+  else if (c.failed) banner = `<div class="banner err" role="alert"><b>Not delivered: ${esc(to.name)}'s app is offline.</b> The push hasn't reached the driver after 60 s. Call the driver.</div>`;
+  else if (c.warned) banner = `<div class="banner warn" role="alert"><b>No acknowledgment after 2 min.</b> ${esc(to.name)} received the change but hasn't confirmed it.</div>`;
+  const actions = acked ? "" : (c.failed
+    ? `<div class="row-btns"><button class="primary" data-act="call" data-key="call">📞 Call ${esc(to.name)}</button><button class="secondary" data-act="resend" data-key="resend">Resend</button></div>`
+    : c.warned
+    ? `<div class="row-btns"><button class="primary" data-act="resend" data-key="resend">Resend</button><button class="secondary" data-act="call" data-key="call">📞 Call ${esc(to.name)}</button></div>`
+    : "");
+  const logs = [...c.resends.map(t => `Resent at ${fmt(t)}`), ...c.calls.map(t => `Called ${to.name} at ${fmt(t)} (status unchanged until the driver app confirms)`)];
+  return topbar("Change Tracker", `${s.name}`, true) + `<div class="content">
+    ${banner}
+    <div class="card">
+      <h2>${esc(s.name)}</h2>
+      <div class="meta">${esc(from.name)} → <b>${esc(to.name)}</b> · elapsed <span data-live="elapsed" data-id="${c.id}">${fmt(simNow(c))}</span></div>
+      <ol class="steps" aria-label="Delivery status">
+        ${step(1, "Sent", true, false, false, fmt(0), "Push sent to the driver app")}
+        ${step(2, "Delivered", delivered, !delivered && !c.failed, c.failed && !delivered, delivered ? fmt(c.deliveredSim) : c.failed ? "failed" : "waiting…", delivered ? "On the driver's phone" : "Target: under 1 min")}
+        ${step(3, "Acknowledged", acked, delivered && !acked, c.warned && !acked, acked ? fmt(c.ackSim) : delivered ? "waiting…" : "—", acked ? "Driver tapped Got it" : "Shown only when the driver app confirms")}
+      </ol>
+      ${logs.length ? `<ul class="log">${logs.map(l => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}
+    </div>
+    ${actions}
+    <div class="banner ${c.tookSec < 30 ? "ok" : "warn"}" style="margin-top:12px">Reassigned in <b>${c.tookSec} s</b> ${c.tookSec < 30 ? "· under the 30 s target" : "· over the 30 s target"}</div>
+    <button class="secondary" data-act="back" data-key="back2">Back to Live Stops</button>
+  </div>`;
+}
+
+/* ---------- render ---------- */
+function render() {
+  const focusKey = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.key : null;
+  const app = document.getElementById("app");
+  app.innerHTML = state.screen === "stops" ? screenStops() : state.screen === "reassign" ? screenReassign() : screenTracker();
+  if (focusKey) { const el = app.querySelector(`[data-key="${focusKey}"]`); if (el) el.focus(); }
+  tick.lastScreen = state.screen;
+}
+
+document.getElementById("app").addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if (!b || b.disabled) return;
+  const a = b.dataset.act;
+  if (a === "open") openStop(b.dataset.id);
+  else if (a === "pick") pick(b.dataset.id);
+  else if (a === "send") send();
+  else if (a === "resend") resend();
+  else if (a === "call") call();
+  else if (a === "back") backToStops();
+  else if (a === "theme") setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+});
+document.getElementById("speed").addEventListener("change", e => {
+  // keep elapsed continuous when switching speed
+  const ns = e.target.checked ? 10 : 1;
+  for (const c of state.changes) { const sim = simNow(c); state.speed = ns; c.startReal = Date.now() - sim / ns * 1000; }
+  state.speed = ns; render();
+});
+
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem("velocity-proto-theme", t); } catch (_) {}
+  render();
+}
+let saved = null; try { saved = localStorage.getItem("velocity-proto-theme"); } catch (_) {}
+document.documentElement.dataset.theme = saved || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+render();
+</script>
+</body>
+</html>
