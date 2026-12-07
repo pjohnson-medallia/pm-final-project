@@ -1,25 +1,35 @@
-# Experimentation Plan
+# Experimentation Plan (Module 5)
 
-> **Module 5 · ★ Deliverable 5.** Repo file `05-experimentation/experimentation-plan.md` — part of your submission.
-> Do the lab in the **Module 5 · Exercise Guide** (linked from the Module 5 deck), then click **⬇ Download .md** — it saves as this exact file. Commit it here.
-> It becomes the **Experimentation Plan** slide of your Module 6 final deck.
+## Get your documents ready
+- **From M3, your hypothesis sentence:** Based on coordinators losing 31 minutes a day to manual workarounds (up from ~9) and dispatchers saying they "keep a WhatsApp group as the real system" because they "can't trust the board," I believe that making the Live Dispatch Board reliable in real time, with route changes reaching drivers in under a minute and accurate stop status, will bring fleet coordinators back into the platform to run their shifts. I'll measure success by daily workaround time falling from 31 to 22 minutes, while protecting Core Dispatch CSAT (4.1), and make a go/no-go decision at 6 months with an early read at 12 weeks, pivoting to compliance checks if sync fixes don't move workaround time.
+- **From M3, your primary success metric & guardrail metric:** The primary success metric is reducing coordinator daily time lost to manual workarounds. The guardrail metric is Core Dispatch CSAT.
+- **From M4, the feature you scoped in your PRD this is what you're testing:** Velocity Mobile Coordinator Dashboard v1: Reroute and Confirm (B4a, including the core of B6 Driver Alerts), as specified in the M4 PRD.
 
-## Overview
+## Define your experiment parameters
+- **Feature under test pull from your M4 PRD:** Velocity Mobile Coordinator Dashboard v1 (B4a + B6 core): live stop status on mobile with a stale flag after 5 min, reassigning a stop or route on one screen in under 30 seconds, a push to the driver on every route change, a Sent → Delivered → Acknowledged trail, and a Resend / Call driver warning after 2 min without acknowledgment.
+- **Persona pull your M2 persona:** A fleet dispatcher (coordinator) at a mid-size 3PL who reassigns routes and tracks driver progress live during a shift.
+- **Expected outcome the behaviour change you expect, from your M3 hypothesis:** Coordinators reroute drivers and confirm the change inside the platform instead of reposting it in WhatsApp and waiting for a reply, so they spend less of the shift working around the platform. Expected signals: route changes reach drivers in under 1 minute, fewer route changes followed by a WhatsApp message, the mobile view used at least once per shift, and lower daily workaround time.
+- **Primary success metric the one number that defines success, from M3:** Coordinator daily time lost to manual workarounds (minutes per coordinator per day), measured with the same method as the M3 baseline: a short end-of-shift log of time spent on off-platform work (WhatsApp, phone, spreadsheets).
+- **Baseline rate today's rate of your primary metric, from your M3 data:** 31 minutes per coordinator per day.
+- **Guardrail metric & boundary what must not break, and how far it can move before you investigate:** Core Dispatch CSAT, baseline 4.1, measured by a weekly in-app pulse survey in each arm. Investigate if the variant arm falls 0.2 below control; stop the test if it falls 0.5 below control (to 3.6 or lower). Secondary guardrail: compliance completion must not fall below 48%.
+- **Minimum Detectable Effect (MDE) the smallest improvement worth shipping, your floor:** A 4-minute reduction in daily workaround time (31 → 27 min, about 13%). This matches the 12-week early-read threshold in M3; anything smaller isn't worth building and supporting a new mobile channel and push infrastructure.
+- **Sample size per arm use the calculator in the builder, baseline + MDE:** About 35 coordinators per arm (about 70 total). Assumptions: two-sided α = 0.05, 80% power, MDE = 4 min, and a standard deviation of about 6 min in each coordinator's change from their own pre-test baseline. The SD is an assumption: M3 has no variance data, so confirm it from the pre-period logs. Without a per-coordinator baseline (SD about 10 min), the requirement rises to about 98 per arm. If the 3 pilot accounts have fewer than ~70 coordinators, add accounts or treat the result as directional.
+- **Traffic split & test duration 50/50 standard · cover ≥ 2 weekly cycles:** 50/50, randomized by coordinator within each pilot account (account-level randomization is impossible with 3 accounts). One pre-period week to log baseline workaround time while B4a is built, then 2 full weekly cycles after B4a ships at the end of week 3. That runs the test through week 5, one week past the 4-week pilot.
+- **Significance threshold p < 0.05 is standard, explain any deviation:** p < 0.05, two-sided, 80% power. No deviation. Two-sided because a mobile view could add work (switching between phone and desktop) as easily as remove it.
 
-_A high-level validation strategy to test your hypothesis before full-scale development._
+## Define your control and variant
+- **Control (A) the current experience, reference your M2 moment of misery and M3 funnel/workflow data:** Today's desktop-only experience. A reassigned route takes 8–15 minutes to reach the driver, with no push notification and no sign it arrived (BUG-2044), so coordinators repost every change in WhatsApp and wait for a reply there (UXR-02). The Live Dispatch Board shows stop status that lags 20–60 minutes (BUG-2072, UXR-09). Route assignment takes 8.2 min against a 4.0 benchmark, and coordinators lose 31 minutes a day to workarounds. Away from the desk, the platform is unavailable, so the phone means WhatsApp.
+- **Variant (B) your single change, copy the relevant screens & functional requirements from your M4 PRD:** Control plus the Mobile Coordinator Dashboard v1, shipped together behind one feature flag per coordinator. Screens from the M4 PRD: **Live Stops** (entry point), **Reassign Stop** (feature core) and **Change Tracker** (confirmation). Functional requirements:
+  1. **FR1 · Reach:** Live Stops opens in ≤ 2 taps from app launch.
+  2. **FR2 · Freshness:** every stop shows its last update time; stops not updated for > 5 min show a Stale flag.
+  3. **FR3 · Reassign speed:** reassigning a stop takes ≤ 3 taps, with a median < 30 sec.
+  4. **FR4 · Push:** every reassignment by a variant coordinator, from mobile or desktop, sends a push to the new driver, delivered in < 1 min for ≥ 90% of changes.
+  5. **FR5 · Acknowledgment trail:** each change shows Sent, Delivered and Acknowledged with times, on mobile and on the desktop board.
+  6. **FR6 · No-ack warning:** no acknowledgment within 2 min shows a warning with Resend and Call driver.
+  7. **FR7 · Truthful status:** Delivered and Acknowledged appear only from driver-app events, never inferred.
+- **Isolation check, what has NOT changed? list everything identical between arms (app version, recommendation engine, notifications, onboarding). If something changed inadvertently, your test is compromised.:** Identical in both arms: desktop app version and Live Dispatch Board layout; the underlying status sync (the BUG-2072 lag is the same in both arms; the variant only labels stale stops); the B1a pre-filled compliance form, enabled on desktop for both arms; driver app version (both arms get the same build with push support, but pushes fire only for changes made by variant coordinators); route optimizer; other driver notifications (compliance-flag alerts are not live in either arm); onboarding and CS support (the CS lead gives both arms the same check-ins, and the variant gets only a one-page quick-start). Randomize each coordinator together with the drivers they dispatch that shift, so no driver gets pushes from one coordinator and silence from another. Risk to watch: coordinators in the same account share WhatsApp groups and may talk about the feature, so log any control coordinator who asks for access.
 
-_____
-
-## What you're testing
-
-| Element | Detail |
-|---|---|
-| Hypothesis under test | _____ |
-| Experiment design (A/B, etc.) | _____ |
-| Primary metric | _____ |
-| Guardrail metric | _____ |
-| Decision rule (ship / kill / pivot) | _____ |
-
-## Findings & decision _(after running it)_
-
-_____
+## Formalize your hypothesis & shipping criteria
+- **Your hypothesis (filled in):** If we give fleet coordinators at mid-size 3PLs a mobile dashboard where they can reroute a driver in under 30 seconds and see the driver receive and acknowledge the change within a minute, then their daily time lost to manual workarounds will fall by at least 4 minutes compared with control (from a 31-minute baseline), because they no longer need to repost route changes in WhatsApp and wait for a reply there. Core Dispatch CSAT in the variant arm must stay within 0.5 points of control.
+- **Your shipping criteria (filled in):** **Ship** (move full B4 and the rest of B6 into the next cycle) if workaround time in the variant falls by 4 minutes or more versus control at p < 0.05, CSAT stays within 0.2 of control, compliance completion stays at 48% or higher, ≥ 90% of variant route changes reach the driver in under 1 minute, and at least 60% of variant coordinators use the mobile view once per shift in the final week. **Iterate** if pushes land in under a minute but workaround time falls by less than 4 minutes. That would point to the remaining board lag (BUG-2072) or compliance (14.6 vs 3.0 min) as the bigger cost, so prioritize the sync fix or the full B1 rollout next. **Kill** if there is no difference, push delivery can't reach the 90% target, or CSAT falls 0.5 or more below control.
+- **Hardest parameter to define, and did it change your hypothesis? quick debrief:** _Draft for you to put in your own words:_ The MDE. My first answer was "half a point," which is a CSAT-scale number, not a minutes number. Defining it in minutes forced me to ask what reduction makes a new mobile channel worth building, and tying it to the M3 early-read target (27 min) gave me 4 minutes. It also showed that a read-only mobile view wouldn't touch the 8–15 minute route delay at the center of my M3 hypothesis, which is why the PRD pulled the driver push and acknowledgment into v1. With that, this test checks the M3 hypothesis directly: real-time delivery with confirmation, not just mobile access.
